@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .stats-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    .summary-card {
+        background: var(--black-light);
+        border-radius: 10px;
+        padding: 15px;
+        text-align: center;
+        border-left: 3px solid var(--gold);
+    }
+    .summary-card .value {
+        font-size: 22px;
+        font-weight: 700;
+        margin-top: 8px;
+    }
+    .summary-card .total-income { color: #2ecc71; }
+    .summary-card .total-expense { color: #e74c3c; }
+    .summary-card .total-balance { color: var(--gold); }
+    .summary-card .label { font-size: 11px; color: var(--text-secondary); }
+</style>
+
+<div class="page-header">
+    <h1><i class="fas fa-chart-line"></i> Годовой обзор {{ year }}</h1>
+    <select id="yearSelect" onchange="changeYear()" style="background: var(--black); border: 1px solid var(--border-color); color: white; padding: 5px 10px; border-radius: 5px;">
+        {% for y in [2024, 2025, 2026] %}
+        <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<!-- Итоговые карточки -->
+<div class="stats-grid-3" id="summaryCards">
+    <div class="summary-card"><div class="label"><i class="fas fa-arrow-up"></i> Всего поступлений</div><div class="value total-income" id="totalIncome">0 ₽</div></div>
+    <div class="summary-card"><div class="label"><i class="fas fa-arrow-down"></i> Всего расходов</div><div class="value total-expense" id="totalExpense">0 ₽</div></div>
+    <div class="summary-card"><div class="label"><i class="fas fa-wallet"></i> Накоплено</div><div class="value total-balance" id="totalBalance">0 ₽</div></div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="table-container">
+            <h3><i class="fas fa-arrow-up"></i> Поступления</h3>
+            <div class="table-responsive">
+                <table style="width: 100%;">
+                    <thead><tr><th>Месяц</th><th>Сумма</th></tr></thead>
+                    <tbody id="incomeTable">
+                        {% for d in monthly_data %}
+                        <tr id="income-{{ loop.index0 }}">
+                            <td>{{ d.month }}</td>
+                            <td class="amount-positive">{{ "%.0f"|format(d.income) }} ₽</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="table-container">
+            <h3><i class="fas fa-arrow-down"></i> Расходы</h3>
+            <div class="table-responsive">
+                <table style="width: 100%;">
+                    <thead><tr><th>Месяц</th><th>Сумма</th></tr></thead>
+                    <tbody id="expenseTable">
+                        {% for d in monthly_data %}
+                        <tr id="expense-{{ loop.index0 }}">
+                            <td>{{ d.month }}</td>
+                            <td class="amount-negative">{{ "%.0f"|format(d.expense + d.payment) }} ₽</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="table-container">
+            <h3><i class="fas fa-hand-holding-usd"></i> Долги</h3>
+            <div class="table-responsive">
+                <table style="width: 100%;">
+                    <thead><tr><th>Месяц</th><th>Сумма</th></tr></thead>
+                    <tbody id="debtTable">
+                        {% for d in monthly_data %}
+                        <tr id="debt-{{ loop.index0 }}">
+                            <td>{{ d.month }}</td>
+                            <td class="amount-negative">{{ "%.0f"|format(d.debt) }} ₽</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Данные из Python
+const monthlyData = {{ monthly_data|tojson|safe }};
+
+// Вычисляем итоги
+let totalIncome = 0, totalExpense = 0, totalPayment = 0, totalDebt = 0;
+
+for (let i = 0; i < monthlyData.length; i++) {
+    totalIncome += monthlyData[i].income || 0;
+    totalExpense += (monthlyData[i].expense || 0) + (monthlyData[i].payment || 0);
+    totalPayment += monthlyData[i].payment || 0;
+    totalDebt += monthlyData[i].debt || 0;
+}
+
+const totalBalance = totalIncome - totalExpense;
+
+// Обновляем карточки
+document.getElementById('totalIncome').innerHTML = totalIncome.toLocaleString('ru-RU') + ' ₽';
+document.getElementById('totalExpense').innerHTML = totalExpense.toLocaleString('ru-RU') + ' ₽';
+document.getElementById('totalBalance').innerHTML = totalBalance.toLocaleString('ru-RU') + ' ₽';
+
+function changeYear() {
+    window.location.href = `/finance/yearly?year=${document.getElementById('yearSelect').value}`;
+}
+</script>
+{% endblock %}

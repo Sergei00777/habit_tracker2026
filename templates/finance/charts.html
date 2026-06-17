@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .stats-row {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+    .stats-card {
+        background: var(--black-light);
+        border-radius: 8px;
+        padding: 10px 15px;
+        flex: 1;
+        min-width: 120px;
+        text-align: center;
+        border-left: 3px solid var(--gold);
+    }
+    .stats-card .value {
+        font-size: 18px;
+        font-weight: 700;
+        margin-top: 5px;
+    }
+    .stats-card .label {
+        font-size: 11px;
+        color: var(--text-secondary);
+    }
+    .stats-card .total-income { color: #2ecc71; }
+    .stats-card .total-expense { color: #e74c3c; }
+    .stats-card .total-balance { color: var(--gold); }
+
+    .charts-row {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+    }
+    .chart-box {
+        background: var(--black-light);
+        border-radius: 8px;
+        padding: 12px;
+        flex: 1;
+        min-width: 280px;
+    }
+    .chart-title {
+        color: var(--gold);
+        font-size: 12px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    canvas {
+        max-height: 200px !important;
+        width: 100% !important;
+    }
+    .table-stats {
+        background: var(--black-light);
+        border-radius: 8px;
+        padding: 12px;
+        margin-top: 15px;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    .table-stats table { width: 100%; font-size: 10px; }
+    .table-stats th, .table-stats td { padding: 5px 4px; text-align: center; }
+    .table-stats th { color: var(--gold); font-size: 9px; }
+    .year-select {
+        background: var(--black);
+        border: 1px solid var(--border-color);
+        color: white;
+        padding: 4px 8px;
+        border-radius: 5px;
+        font-size: 12px;
+    }
+</style>
+
+<div class="page-header">
+    <h1><i class="fas fa-chart-simple"></i> Графики - {{ year }}</h1>
+    <select id="yearSelect" class="year-select" onchange="changeYear()">
+        {% for y in [2024, 2025, 2026] %}
+        <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<div class="stats-row">
+    <div class="stats-card"><div class="label"><i class="fas fa-arrow-up"></i> Поступления</div><div class="value total-income" id="totalIncome">0 ₽</div></div>
+    <div class="stats-card"><div class="label"><i class="fas fa-arrow-down"></i> Расходы</div><div class="value total-expense" id="totalExpense">0 ₽</div></div>
+    <div class="stats-card"><div class="label"><i class="fas fa-wallet"></i> Накоплено</div><div class="value total-balance" id="totalBalance">0 ₽</div></div>
+</div>
+
+<div class="charts-row">
+    <div class="chart-box"><div class="chart-title"><i class="fas fa-chart-line"></i><span>Поступления vs Расходы</span></div><canvas id="monthlyChart"></canvas></div>
+    <div class="chart-box"><div class="chart-title"><i class="fas fa-chart-pie"></i><span>Расходы по категориям</span></div><canvas id="categoryChart"></canvas></div>
+</div>
+
+<div class="charts-row">
+    <div class="chart-box"><div class="chart-title"><i class="fas fa-chart-pie"></i><span>Поступления по категориям</span></div><canvas id="incomeCategoryChart"></canvas></div>
+    <div class="chart-box"><div class="chart-title"><i class="fas fa-chart-simple"></i><span>Остаток по месяцам</span></div><canvas id="balanceChart"></canvas></div>
+</div>
+
+<div class="table-stats">
+    <div class="chart-title"><i class="fas fa-table"></i><span>Детально по месяцам</span></div>
+    <div class="table-responsive">
+        <table style="width: 100%;"><thead><tr><th>Месяц</th><th>Поступления</th><th>Расходы</th><th>Остаток</th></tr></thead><tbody id="statsTableBody"></tbody></table>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const monthlyData = {{ monthly_data|safe }};
+const expenseByCategory = {{ expense_by_category|safe }};
+const incomeByCategory = {{ income_by_category|safe if income_by_category is defined else '[]'|safe }};
+
+let totalIncome = 0, totalExpense = 0;
+for (let i = 0; i < monthlyData.length; i++) {
+    totalIncome += monthlyData[i].income || 0;
+    totalExpense += (monthlyData[i].expense || 0) + (monthlyData[i].payment || 0);
+}
+const totalBalance = totalIncome - totalExpense;
+
+document.getElementById('totalIncome').innerHTML = totalIncome.toLocaleString('ru-RU') + ' ₽';
+document.getElementById('totalExpense').innerHTML = totalExpense.toLocaleString('ru-RU') + ' ₽';
+document.getElementById('totalBalance').innerHTML = totalBalance.toLocaleString('ru-RU') + ' ₽';
+
+const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+const incomeData = monthlyData.map(d => d.income || 0);
+const expenseData = monthlyData.map(d => (d.expense || 0) + (d.payment || 0));
+const balanceData = monthlyData.map((d, i) => (d.income || 0) - ((d.expense || 0) + (d.payment || 0)));
+
+new Chart(document.getElementById('monthlyChart'), {
+    type: 'bar', data: { labels: months, datasets: [
+        { label: 'Поступления', data: incomeData, backgroundColor: '#2ecc71', borderRadius: 3, barPercentage: 0.6 },
+        { label: 'Расходы', data: expenseData, backgroundColor: '#e74c3c', borderRadius: 3, barPercentage: 0.6 }
+    ] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top', labels: { font: { size: 9, color: '#B0B0B0' } } } }, scales: { y: { ticks: { font: { size: 8 } } }, x: { ticks: { font: { size: 8 } } } } }
+});
+
+if (expenseByCategory && expenseByCategory.length > 0) {
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'pie', data: { labels: expenseByCategory.map(c => c.name.length > 15 ? c.name.slice(0,12)+'..' : c.name), datasets: [{ data: expenseByCategory.map(c => c.amount), backgroundColor: '#800020', borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'right', labels: { font: { size: 8, color: '#B0B0B0' } } } } }
+    });
+} else { document.getElementById('categoryChart').parentElement.innerHTML = '<div style="text-align:center;padding:20px;color:#808080;">Нет данных</div>'; }
+
+if (incomeByCategory && incomeByCategory.length > 0) {
+    new Chart(document.getElementById('incomeCategoryChart'), {
+        type: 'pie', data: { labels: incomeByCategory.map(c => c.name.length > 15 ? c.name.slice(0,12)+'..' : c.name), datasets: [{ data: incomeByCategory.map(c => c.amount), backgroundColor: '#2ecc71', borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'right', labels: { font: { size: 8, color: '#B0B0B0' } } } } }
+    });
+} else { document.getElementById('incomeCategoryChart').parentElement.innerHTML = '<div style="text-align:center;padding:20px;color:#808080;">Нет данных</div>'; }
+
+new Chart(document.getElementById('balanceChart'), {
+    type: 'line', data: { labels: months, datasets: [{ label: 'Остаток', data: balanceData, borderColor: '#D4AF37', backgroundColor: 'rgba(212, 175, 55, 0.1)', fill: true, tension: 0.3, pointRadius: 2 }] },
+    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top', labels: { font: { size: 9 } } } }, scales: { y: { ticks: { font: { size: 8 } } }, x: { ticks: { font: { size: 8 } } } } }
+});
+
+const tbody = document.getElementById('statsTableBody');
+for (let i = 0; i < monthlyData.length; i++) {
+    const d = monthlyData[i];
+    const income = d.income || 0;
+    const expense = (d.expense || 0) + (d.payment || 0);
+    const balance = income - expense;
+    const row = tbody.insertRow();
+    row.insertCell(0).innerHTML = months[i];
+    row.insertCell(1).innerHTML = income.toLocaleString('ru-RU') + ' ₽';
+    row.insertCell(2).innerHTML = expense.toLocaleString('ru-RU') + ' ₽';
+    row.insertCell(3).innerHTML = balance >= 0 ? '+' + balance.toLocaleString('ru-RU') + ' ₽' : balance.toLocaleString('ru-RU') + ' ₽';
+    row.insertCell(3).style.color = balance >= 0 ? '#2ecc71' : '#e74c3c';
+}
+
+function changeYear() { window.location.href = `/finance/charts?year=${document.getElementById('yearSelect').value}`; }
+</script>
+{% endblock %}

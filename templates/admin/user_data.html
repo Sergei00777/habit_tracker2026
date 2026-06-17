@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .data-card {
+        background: var(--black-light);
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .data-card h3 {
+        color: var(--gold);
+        font-size: 16px;
+        margin-bottom: 15px;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 8px;
+    }
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 13px;
+    }
+    .info-label { color: var(--text-secondary); }
+    .info-value { color: var(--text-primary); font-weight: 500; }
+</style>
+
+<div class="page-header">
+    <h1><i class="fas fa-user-circle"></i> Данные пользователя: {{ user.username }}</h1>
+    <a href="{{ url_for('admin_users') }}" class="btn-primary"><i class="fas fa-arrow-left"></i> Назад</a>
+</div>
+
+<div class="data-card">
+    <h3><i class="fas fa-info-circle"></i> Основная информация</h3>
+    <div class="info-row"><span class="info-label">ID:</span><span class="info-value">{{ user.id }}</span></div>
+    <div class="info-row"><span class="info-label">Имя пользователя:</span><span class="info-value">{{ user.username }}</span></div>
+    <div class="info-row"><span class="info-label">Email:</span><span class="info-value">{{ user.email }}</span></div>
+    <div class="info-row"><span class="info-label">Роль:</span><span class="info-value">{% if user.is_admin %}Администратор{% else %}Пользователь{% endif %}</span></div>
+    <div class="info-row"><span class="info-label">Статус:</span><span class="info-value">{% if user.is_active %}Активен{% else %}Заблокирован{% endif %}</span></div>
+    <div class="info-row"><span class="info-label">Дата регистрации:</span><span class="info-value">{{ user.created_at }}</span></div>
+    <div class="info-row"><span class="info-label">Последний вход:</span><span class="info-value">{{ user.last_login or 'Никогда' }}</span></div>
+</div>
+
+<div class="data-card">
+    <h3><i class="fas fa-chart-simple"></i> Статистика активности</h3>
+    <div class="info-row"><span class="info-label">Привычек создано:</span><span class="info-value">{{ habits|length }}</span></div>
+    <div class="info-row"><span class="info-label">Выполнений привычек:</span><span class="info-value">{{ completions }}</span></div>
+    <div class="info-row"><span class="info-label">Финансовых операций:</span><span class="info-value">{{ transactions }}</span></div>
+    <div class="info-row"><span class="info-label">Сессий (входов):</span><span class="info-value">{{ sessions }}</span></div>
+    <div class="info-row"><span class="info-label">Действий в логах:</span><span class="info-value">{{ actions }}</span></div>
+</div>
+
+{% if habits %}
+<div class="data-card">
+    <h3><i class="fas fa-list-check"></i> Привычки пользователя</h3>
+    <div class="table-responsive">
+        <table style="width: 100%;">
+            <thead><tr><th>Привычка</th><th>Категория</th><th>Дата создания</th></tr></thead>
+            <tbody>
+                {% for habit in habits %}
+                <tr><td>{{ habit.name }}</td><td>{{ habit.category }}</td><td>{{ habit.created_at.strftime('%d.%m.%Y') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .help-header {
+        background: linear-gradient(135deg, var(--burgundy) 0%, var(--burgundy-dark) 100%);
+        border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 25px;
+        text-align: center;
+    }
+    .help-header h1 {
+        font-size: 32px;
+        margin-bottom: 10px;
+    }
+    .help-section {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+        border-left: 4px solid var(--gold);
+    }
+    .help-section h2 {
+        color: var(--gold);
+        font-size: 20px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .help-section h3 {
+        color: var(--burgundy);
+        font-size: 16px;
+        margin: 15px 0 10px 0;
+    }
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+    }
+    .feature-card {
+        background: var(--black-lighter);
+        border-radius: 10px;
+        padding: 15px;
+        text-align: center;
+        transition: all 0.3s;
+    }
+    .feature-card:hover {
+        transform: translateY(-3px);
+        background: var(--burgundy);
+    }
+    .feature-card i {
+        font-size: 32px;
+        color: var(--gold);
+        margin-bottom: 10px;
+        display: block;
+    }
+    .feature-card h4 {
+        font-size: 14px;
+        margin-bottom: 5px;
+    }
+    .feature-card p {
+        font-size: 11px;
+        color: var(--text-secondary);
+    }
+    .stats-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        margin: 5px;
+    }
+    .version-info {
+        background: var(--black);
+        border-radius: 10px;
+        padding: 15px;
+        text-align: center;
+        margin-top: 20px;
+    }
+    .command-list {
+        list-style: none;
+        padding: 0;
+    }
+    .command-list li {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .command-list code {
+        background: var(--black);
+        padding: 4px 8px;
+        border-radius: 5px;
+        font-family: monospace;
+        color: var(--gold);
+    }
+    .hotkey {
+        background: var(--black);
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-family: monospace;
+        font-size: 11px;
+    }
+</style>
+
+<div class="help-header">
+    <h1><i class="fas fa-question-circle"></i> Справка</h1>
+    <p>Всё, что нужно знать о HabitTrack Luxury</p>
+    <div class="version-info">
+        <span class="stats-badge status-available">Версия 2.0.0</span>
+        <span class="stats-badge status-rented">Luxury Edition</span>
+        <span class="stats-badge status-warning">© 2026</span>
+    </div>
+</div>
+
+<div class="help-section">
+    <h2><i class="fas fa-rocket"></i> О проекте</h2>
+    <p><strong>HabitTrack Luxury</strong> — это премиум трекер привычек, созданный для тех, кто стремится к саморазвитию и хочет контролировать свои достижения в игровой форме.</p>
+    <p>Проект объединяет в себе трекер привычек, недельный планер, финансовый учёт и геймификацию, чтобы сделать процесс формирования полезных привычек увлекательным и мотивирующим.</p>
+</div>
+
+<div class="help-section">
+    <h2><i class="fas fa-crown"></i> Ключевые особенности</h2>
+    <div class="feature-grid">
+        <div class="feature-card">
+            <i class="fas fa-check-circle"></i>
+            <h4>Трекер привычек</h4>
+            <p>Ежедневные отметки, цели на месяц, статистика выполнения</p>
+        </div>
+        <div class="feature-card">
+            <i class="fas fa-calendar-week"></i>
+            <h4>Недельный планер</h4>
+            <p>Планирование задач по дням, трекер привычек на неделю</p>
+        </div>
+        <div class="feature-card">
+            <i class="fas fa-chart-line"></i>
+            <h4>Личные финансы</h4>
+            <p>Учёт доходов/расходов, графики, годовые отчёты</p>
+        </div>
+        <div class="feature-card">
+            <i class="fas fa-gamepad"></i>
+            <h4>Геймификация</h4>
+            <p>Уровни, опыт, достижения, монеты и магазин</p>
+        </div>
+        <div class="feature-card">
+            <i class="fas fa-store"></i>
+            <h4>Магазин достижений</h4>
+            <p>Тратьте монеты на виртуальные товары и награды</p>
+        </div>
+        <div class="feature-card">
+            <i class="fas fa-shield-alt"></i>
+            <h4>Админ-панель</h4>
+            <p>Управление пользователями, статистика, логи действий</p>
+        </div>
+    </div>
+</div>
+
+<div class="help-section">
+    <h2><i class="fas fa-question-circle"></i> Как пользоваться</h2>
+
+    <h3>📋 Трекер привычек</h3>
+    <ul>
+        <li>Создайте привычку на главной странице</li>
+        <li>Перейдите в нужный месяц и отметьте выполнение галочкой</li>
+        <li>Установите количественную цель на месяц для каждой привычки</li>
+        <li>Следите за прогрессом через графики и статистику</li>
+    </ul>
+
+    <h3>📅 Недельный планер</h3>
+    <ul>
+        <li>Добавляйте задачи на каждый день недели</li>
+        <li>Отмечайте выполненные задачи</li>
+        <li>Используйте трекер привычек для повторяющихся задач</li>
+        <li>Ведите заметки: "Что улучшить?" и "За что благодарен?"</li>
+    </ul>
+
+    <h3>💰 Личные финансы</h3>
+    <ul>
+        <li>Добавляйте поступления, расходы, платежи и долги</li>
+        <li>Просматривайте месячные и годовые отчёты</li>
+        <li>Анализируйте графики и статистику трат</li>
+        <li>Устанавливайте плановые показатели</li>
+    </ul>
+
+    <h3>🏆 Достижения и магазин</h3>
+    <ul>
+        <li>Выполняйте привычки, чтобы получать опыт и монеты</li>
+        <li>Повышайте уровень и открывайте новые достижения</li>
+        <li>Тратьте монеты в магазине на виртуальные товары</li>
+        <li>Следите за серией выполнения (стрик)</li>
+    </ul>
+</div>
+
+<div class="help-section">
+    <h2><i class="fas fa-trophy"></i> Система уровней и опыта</h2>
+    <div class="feature-grid">
+        <div class="feature-card">
+            <i class="fas fa-star"></i>
+            <h4>100 XP → Уровень 1</h4>
+            <p>Начальный уровень</p>
+        </div>
+        <div class="feature-card">
+            <i class="fas fa-star"></i>
+            <h4>300 XP → Уровень 2</h4>
+            <p>Новичок</p>
+        </div>
+        <div class="feature-card">
+            <i class="fas fa-star"></i>
+            <h4>600 XP → Уровень 3</h4>
+            <p>Продвинутый</p>
+        </div>
+        <div class="feature-card">
+            <i class="fas fa-crown"></i>
+            <h4>1000+ XP → Уровень 4+</h4>
+            <p>Эксперт и выше</p>
+        </div>
+    </div>
+    <p>Опыт начисляется за: выполнение привычек (+10 XP), стрики (бонус каждые 7 дней), открытие достижений.</p>
+</div>
+
+<div class="help-section">
+    <h2><i class="fas fa-keyboard"></i> Горячие клавиши</h2>
+    <ul class="command-list">
+        <li><code>Ctrl + K</code> — Быстрое добавление привычки</li>
+        <li><code>Ctrl + M</code> — Переход к месяцам</li>
+        <li><code>Ctrl + G</code> — Открыть достижения</li>
+        <li><code>Ctrl + S</code> — Открыть магазин</li>
+        <li><code>Ctrl + F</code> — Финансовый обзор</li>
+        <li><code>Ctrl + W</code> — Недельный планер</li>
+    </ul>
+</div>
+
+<div class="help-section">
+    <h2><i class="fas fa-palette"></i> Тема оформления</h2>
+    <p>Приложение поддерживает две темы оформления: <span class="hotkey">🌙 Тёмная</span> (по умолчанию) и <span class="hotkey">☀️ Светлая</span>.</p>
+    <p>Для переключения используйте кнопку <i class="fas fa-sun"></i> <strong>Тема</strong> <i class="fas fa-moon"></i> в боковом меню.</p>
+    <p>Выбранная тема сохраняется в браузере и автоматически применяется при следующем входе.</p>
+</div>
+
+<div class="help-section">
+    <h2><i class="fas fa-shield-alt"></i> Безопасность</h2>
+    <ul>
+        <li>✅ Все пароли хранятся в зашифрованном виде</li>
+        <li>✅ Данные пользователей полностью изолированы</li>
+        <li>✅ Администратор имеет расширенные права</li>
+        <li>✅ Ведётся лог всех действий пользователей</li>
+        <li>✅ Возможность блокировки пользователей</li>
+    </ul>
+</div>
+
+<div class="help-section">
+    <h2><i class="fas fa-envelope"></i> Контакты</h2>
+    <p>По всем вопросам и предложениям обращайтесь к администратору:</p>
+    <ul>
+        <li><i class="fas fa-user-shield"></i> <strong>Администратор:</strong> Сергей</li>
+        <li><i class="fas fa-envelope"></i> <strong>Email:</strong> admin@habittrack.ru</li>
+        <li><i class="fas fa-code-branch"></i> <strong>Версия:</strong> 2.0.0 (Luxury Edition)</li>
+        <li><i class="fas fa-calendar-alt"></i> <strong>Дата выпуска:</strong> 2026</li>
+    </ul>
+</div>
+
+<div class="help-section">
+    <h2><i class="fas fa-heart"></i> Благодарности</h2>
+    <p>Приложение разработано с использованием современных технологий:</p>
+    <div class="feature-grid">
+        <div class="feature-card">
+            <i class="fab fa-python"></i>
+            <h4>Flask 3.0</h4>
+            <p>Веб-фреймворк</p>
+        </div>
+        <div class="feature-card">
+            <i class="fas fa-database"></i>
+            <h4>SQLAlchemy</h4>
+            <p>ORM для БД</p>
+        </div>
+        <div class="feature-card">
+            <i class="fab fa-js"></i>
+            <h4>Chart.js</h4>
+            <p>Графики и визуализация</p>
+        </div>
+        <div class="feature-card">
+            <i class="fab fa-font-awesome"></i>
+            <h4>Font Awesome</h4>
+            <p>Иконки</p>
+        </div>
+    </div>
+</div>
+
+<div class="version-info">
+    <i class="fas fa-gem" style="color: var(--gold); font-size: 24px;"></i>
+    <p style="margin-top: 10px;">HabitTrack Luxury — ваш путь к лучшей версии себя!</p>
+    <p><small>© 2026 Все права защищены</small></p>
+</div>
+{% endblock %}

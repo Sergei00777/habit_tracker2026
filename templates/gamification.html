@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .level-card {
+        background: linear-gradient(135deg, var(--burgundy) 0%, var(--burgundy-light) 100%);
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        text-align: center;
+    }
+    .level-number {
+        font-size: 48px;
+        font-weight: 700;
+        color: var(--gold);
+    }
+    .xp-bar {
+        background: rgba(255,255,255,0.2);
+        border-radius: 10px;
+        height: 12px;
+        overflow: hidden;
+        margin: 10px 0;
+    }
+    .xp-fill {
+        background: var(--gold);
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.5s;
+    }
+    .stats-row-gamification {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    .stat-gamification {
+        background: var(--card-bg);
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
+        border: 1px solid var(--border-color);
+    }
+    .stat-gamification i {
+        font-size: 24px;
+        color: var(--gold);
+        margin-bottom: 5px;
+        display: block;
+    }
+    .stat-value {
+        font-size: 22px;
+        font-weight: 700;
+    }
+    .achievement-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 15px;
+    }
+    .achievement-card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 15px;
+        text-align: center;
+        border: 1px solid var(--border-color);
+        transition: all 0.3s;
+        position: relative;
+        overflow: hidden;
+    }
+    .achievement-card.unlocked {
+        border: 2px solid var(--gold);
+        background: linear-gradient(135deg, var(--card-bg) 0%, rgba(212,175,55,0.1) 100%);
+    }
+    .achievement-card.locked {
+        opacity: 0.6;
+        filter: grayscale(0.3);
+    }
+    .achievement-icon {
+        font-size: 40px;
+        margin-bottom: 10px;
+    }
+    .achievement-name {
+        font-weight: 700;
+        font-size: 14px;
+        margin-bottom: 5px;
+    }
+    .achievement-desc {
+        font-size: 11px;
+        color: var(--text-secondary);
+        margin-bottom: 10px;
+    }
+    .achievement-reward {
+        font-size: 10px;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 8px;
+    }
+    .achievement-reward span {
+        background: rgba(0,0,0,0.3);
+        padding: 2px 8px;
+        border-radius: 12px;
+    }
+    .progress-ring {
+        position: absolute;
+        bottom: 5px;
+        left: 5px;
+        right: 5px;
+        height: 3px;
+        background: var(--border-color);
+        border-radius: 2px;
+    }
+    .progress-ring-fill {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 0.3s;
+    }
+    .unlock-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: var(--gold);
+        color: #1A1A1A;
+        border-radius: 20px;
+        padding: 2px 8px;
+        font-size: 10px;
+        font-weight: bold;
+    }
+    @media (max-width: 768px) {
+        .stats-row-gamification { grid-template-columns: repeat(3, 1fr); }
+        .achievement-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    }
+</style>
+
+<div class="page-header">
+    <h1><i class="fas fa-gamepad"></i> Достижения и награды</h1>
+    <span class="status-badge status-rented">Уровень {{ data.level }}</span>
+</div>
+
+<!-- Карточка уровня -->
+<div class="level-card">
+    <div class="row align-items-center">
+        <div class="col-md-3">
+            <div class="level-number">{{ data.level }}</div>
+            <div>УРОВЕНЬ</div>
+        </div>
+        <div class="col-md-6">
+            <div class="xp-bar">
+                <div class="xp-fill" style="width: {{ (data.xp / data.next_level_xp * 100)|round }}%"></div>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span>{{ data.xp }} XP</span>
+                <span>до {{ data.next_level_xp }} XP</span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div>Всего XP: {{ data.total_xp }}</div>
+            <div>⭐ {{ data.coins }} монет</div>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="stats-row-gamification">
+    <div class="stat-gamification">
+        <i class="fas fa-fire"></i>
+        <div class="stat-value">{{ data.streak }}</div>
+        <div>дней подряд</div>
+        <small class="text-muted">Рекорд: {{ data.max_streak }}</small>
+    </div>
+    <div class="stat-gamification">
+        <i class="fas fa-check-circle"></i>
+        <div class="stat-value">{{ data.total_habits }}</div>
+        <div>привычек выполнено</div>
+    </div>
+    <div class="stat-gamification">
+        <i class="fas fa-calendar-alt"></i>
+        <div class="stat-value">{{ data.total_days }}</div>
+        <div>дней активности</div>
+    </div>
+    <div class="stat-gamification">
+        <i class="fas fa-trophy"></i>
+        <div class="stat-value">{{ data.unlocked_count }}/{{ data.total_achievements }}</div>
+        <div>достижений</div>
+    </div>
+    <div class="stat-gamification">
+        <i class="fas fa-coins"></i>
+        <div class="stat-value">{{ data.coins }}</div>
+        <div>монет в копилке</div>
+    </div>
+</div>
+
+<!-- Достижения -->
+<h3 style="color: var(--gold); margin-bottom: 15px;">
+    <i class="fas fa-medal"></i> Достижения
+</h3>
+<div class="achievement-grid">
+    {% for ach in data.achievements %}
+    <div class="achievement-card {% if ach.is_unlocked %}unlocked{% else %}locked{% endif %}">
+        {% if ach.is_unlocked %}
+        <div class="unlock-badge"><i class="fas fa-check"></i> ПОЛУЧЕНО</div>
+        {% endif %}
+        <div class="achievement-icon" style="color: {{ ach.color }}">
+            <i class="{{ ach.icon }}"></i>
+        </div>
+        <div class="achievement-name">{{ ach.name }}</div>
+        <div class="achievement-desc">{{ ach.description }}</div>
+        <div class="achievement-reward">
+            {% if ach.xp_reward > 0 %}<span><i class="fas fa-star"></i> +{{ ach.xp_reward }} XP</span>{% endif %}
+            {% if ach.coins_reward > 0 %}<span><i class="fas fa-coins"></i> +{{ ach.coins_reward }}</span>{% endif %}
+        </div>
+        {% if not ach.is_unlocked and ach.progress_max > 0 %}
+        <div class="progress-ring">
+            <div class="progress-ring-fill" style="width: {{ ach.progress_percent }}%; background: {{ ach.color }}"></div>
+        </div>
+        <small class="text-muted">{{ ach.progress_current }}/{{ ach.progress_max }}</small>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Анимация при загрузке
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('new_achievement')) {
+        showConfetti();
+    }
+});
+
+function showConfetti() {
+    // Простая анимация конфетти
+    for(let i = 0; i < 50; i++) {
+        const confetti = document.createElement('div');
+        confetti.style.position = 'fixed';
+        confetti.style.width = '10px';
+        confetti.style.height = '10px';
+        confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+        confetti.style.left = Math.random() * window.innerWidth + 'px';
+        confetti.style.top = '-10px';
+        confetti.style.borderRadius = '50%';
+        confetti.style.pointerEvents = 'none';
+        confetti.style.zIndex = '9999';
+        document.body.appendChild(confetti);
+
+        const animation = confetti.animate([
+            { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+            { transform: `translateY(${window.innerHeight}px) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+        ], { duration: 2000, easing: 'ease-out' });
+
+        animation.onfinish = () => confetti.remove();
+    }
+}
+</script>
+{% endblock %}

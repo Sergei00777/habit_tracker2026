@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HabitTrack Luxury</title>
+
+    <!-- Favicon - иконка на вкладке браузера -->
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='images/favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        // Функция переключения темы
+        function toggleTheme() {
+            const body = document.body;
+            const currentTheme = localStorage.getItem('theme');
+
+            if (currentTheme === 'light') {
+                body.classList.remove('light-theme');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                body.classList.add('light-theme');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        // Загрузка сохранённой темы
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-theme');
+            }
+        });
+    </script>
+</head>
+<body>
+    <div class="app-wrapper">
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="40" height="40" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="45" fill="none" stroke="#D4AF37" stroke-width="3"/>
+                        <rect x="28" y="30" width="6" height="40" rx="2" fill="#D4AF37"/>
+                        <rect x="66" y="30" width="6" height="40" rx="2" fill="#D4AF37"/>
+                        <rect x="28" y="46" width="44" height="8" rx="2" fill="#800020"/>
+                        <polygon points="50,15 42,28 50,35 58,28" fill="#D4AF37"/>
+                        <polyline points="38,55 48,65 70,40" fill="none" stroke="#2ecc71" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <h1>HABIT<span>TRACK</span></h1>
+                    <p>LUXURY EDITION</p>
+                </div>
+            </div>
+
+            <!-- Кнопка переключения темы -->
+            <div style="padding: 10px 15px;">
+                <button class="theme-toggle" onclick="toggleTheme()">
+                    <i class="fas fa-sun"></i>
+                    <span>Тема</span>
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+
+            <nav class="nav-menu">
+                <div class="menu-section-title">ГЛАВНАЯ</div>
+                <a href="{{ url_for('index') }}" class="nav-item {% if request.endpoint == 'index' %}active{% endif %}">
+                    <i class="fas fa-chart-line"></i> <span>2026 Панель</span>
+                </a>
+                <a href="{{ url_for('gamification_page') }}" class="nav-item {% if request.endpoint == 'gamification_page' %}active{% endif %}">
+                    <i class="fas fa-gamepad"></i> <span>Достижения 🏆</span>
+                </a>
+                <a href="{{ url_for('shop_page') }}" class="nav-item {% if request.endpoint == 'shop_page' %}active{% endif %}">
+                    <i class="fas fa-store"></i> <span>Магазин 🛒</span>
+                </a>
+
+                <div class="menu-section-title">ПЛАНЕРЫ</div>
+                <a href="{{ url_for('weekly_planner') }}" class="nav-item {% if request.endpoint == 'weekly_planner' %}active{% endif %}">
+                    <i class="fas fa-calendar-week"></i> <span>Недельный планер</span>
+                </a>
+
+                <div class="menu-section-title">ФИНАНСЫ</div>
+                <a href="{{ url_for('finance_dashboard') }}" class="nav-item {% if request.endpoint == 'finance_dashboard' %}active{% endif %}">
+                    <i class="fas fa-chart-pie"></i> <span>Обзор</span>
+                </a>
+                <a href="{{ url_for('finance_monthly') }}" class="nav-item">
+                    <i class="fas fa-calendar-alt"></i> <span>Месячный обзор</span>
+                </a>
+                <a href="{{ url_for('finance_yearly') }}" class="nav-item">
+                    <i class="fas fa-chart-line"></i> <span>Годовой обзор</span>
+                </a>
+                <a href="{{ url_for('finance_daily') }}" class="nav-item">
+                    <i class="fas fa-list-ul"></i> <span>Ежедневные траты</span>
+                </a>
+                <a href="{{ url_for('finance_charts') }}" class="nav-item">
+                    <i class="fas fa-chart-simple"></i> <span>Графики</span>
+                </a>
+
+                <div class="menu-section-title">МЕСЯЦЫ</div>
+                {% for i in range(1, 13) %}
+                <a href="{{ url_for('month_view', month_id=i) }}" class="nav-item">
+                    <i class="fas fa-calendar-alt"></i> <span>{{ months[i-1] }}</span>
+                </a>
+                {% endfor %}
+
+                {% if current_user.is_authenticated and current_user.is_admin %}
+                <div class="menu-section-title">АДМИНИСТРИРОВАНИЕ</div>
+                <a href="{{ url_for('admin_dashboard') }}" class="nav-item">
+                    <i class="fas fa-shield-alt"></i> <span>Админ-панель</span>
+                </a>
+                {% endif %}
+
+                <div class="menu-section-title">ИНФОРМАЦИЯ</div>
+                <a href="{{ url_for('help_page') }}" class="nav-item {% if request.endpoint == 'help_page' %}active{% endif %}">
+                    <i class="fas fa-question-circle"></i> <span>Справка</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                {% if current_user.is_authenticated %}
+                <div class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    <span>{{ current_user.username }}</span>
+                </div>
+                <div class="user-info">
+                    <i class="fas fa-crown"></i>
+                    <span>{% if current_user.is_admin %}Администратор{% else %}Premium{% endif %}</span>
+                </div>
+                <a href="{{ url_for('logout') }}" class="nav-item" style="margin-top: 10px;">
+                    <i class="fas fa-sign-out-alt"></i> <span>Выйти</span>
+                </a>
+                {% else %}
+                <div class="user-info">
+                    <i class="fas fa-guest"></i>
+                    <span>Гость</span>
+                </div>
+                <a href="{{ url_for('login') }}" class="nav-item" style="margin-top: 10px;">
+                    <i class="fas fa-sign-in-alt"></i> <span>Войти</span>
+                </a>
+                {% endif %}
+                <div class="company-address" style="margin-top: 10px;">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>© 2026 HabitTrack</span>
+                </div>
+            </div>
+        </aside>
+        <main class="main-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

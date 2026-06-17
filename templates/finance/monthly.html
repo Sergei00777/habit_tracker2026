@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .action-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .btn-action { background: var(--black-lighter); color: var(--text-primary); border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+    .btn-action:hover { background: var(--burgundy); }
+    .btn-income { border-left: 3px solid #2ecc71; }
+    .btn-expense { border-left: 3px solid #e74c3c; }
+    .btn-payment { border-left: 3px solid #f1c40f; }
+    .btn-debt { border-left: 3px solid #e67e22; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .section-header h3 { margin: 0; color: var(--gold); }
+    .amount-positive { color: #2ecc71; font-weight: 600; }
+    .amount-negative { color: #e74c3c; font-weight: 600; }
+</style>
+
+<div class="page-header">
+    <h1><i class="fas fa-calendar-alt"></i> {{ month_name }} {{ year }}</h1>
+    <div>
+        <select id="yearSelect" onchange="changeYearMonth()" style="background: var(--black); border: 1px solid var(--border-color); color: white; padding: 5px; border-radius: 5px;">
+            {% for y in [2024,2025,2026] %}
+            <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+        <select id="monthSelect" onchange="changeYearMonth()" style="background: var(--black); border: 1px solid var(--border-color); color: white; padding: 5px; border-radius: 5px;">
+            {% for i in range(1, 13) %}
+            <option value="{{ i }}" {% if i == month %}selected{% endif %}>{{ months[i-1] }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<!-- Кнопки быстрого добавления -->
+<div class="action-buttons">
+    <button class="btn-action btn-income" onclick="showAddModal('income')"><i class="fas fa-plus-circle"></i> Поступление</button>
+    <button class="btn-action btn-expense" onclick="showAddModal('expense')"><i class="fas fa-shopping-cart"></i> Расход</button>
+    <button class="btn-action btn-payment" onclick="showAddModal('payment')"><i class="fas fa-credit-card"></i> Платёж</button>
+    <button class="btn-action btn-debt" onclick="showAddModal('debt')"><i class="fas fa-hand-holding-usd"></i> Долг</button>
+</div>
+
+<div class="table-container">
+    <div class="section-header">
+        <h3><i class="fas fa-credit-card"></i> Платежи</h3>
+        <button class="btn-icon" onclick="showAddModal('payment')"><i class="fas fa-plus"></i> Добавить</button>
+    </div>
+    <div class="table-responsive">
+        <table><thead><tr><th>Дата</th><th>Категория</th><th>Сумма</th><th>Примечание</th><th></th></tr></thead>
+        <tbody id="paymentsTable">
+            {% for p in payments %}
+            <tr id="trans-{{ p.id }}">
+                <td>{{ p.date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ p.category.name if p.category else '-' }}</td>
+                <td><span class="amount-negative">{{ "%.0f"|format(p.amount) }} ₽</span></td>
+                <td>{{ p.note }}</td>
+                <td><button class="btn-icon" onclick="deleteTrans({{ p.id }})"><i class="fas fa-trash"></i></button></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Нет данных. Нажмите "Добавить"</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<div class="table-container">
+    <div class="section-header">
+        <h3><i class="fas fa-shopping-cart"></i> Расходы</h3>
+        <button class="btn-icon" onclick="showAddModal('expense')"><i class="fas fa-plus"></i> Добавить</button>
+    </div>
+    <div class="table-responsive">
+        <table><thead><tr><th>Дата</th><th>Категория</th><th>Сумма</th><th>Примечание</th><th></th></tr></thead>
+        <tbody id="expensesTable">
+            {% for e in expenses %}
+            <tr id="trans-{{ e.id }}">
+                <td>{{ e.date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ e.category.name if e.category else '-' }}</td>
+                <td><span class="amount-negative">{{ "%.0f"|format(e.amount) }} ₽</span></td>
+                <td>{{ e.note }}</td>
+                <td><button class="btn-icon" onclick="deleteTrans({{ e.id }})"><i class="fas fa-trash"></i></button></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Нет данных. Нажмите "Добавить"</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<div class="table-container">
+    <div class="section-header">
+        <h3><i class="fas fa-hand-holding-usd"></i> Долги</h3>
+        <button class="btn-icon" onclick="showAddModal('debt')"><i class="fas fa-plus"></i> Добавить</button>
+    </div>
+    <div class="table-responsive">
+        <table><thead><tr><th>Дата</th><th>Категория</th><th>Сумма</th><th>Примечание</th><th></th></tr></thead>
+        <tbody id="debtsTable">
+            {% for d in debts %}
+            <tr id="trans-{{ d.id }}">
+                <td>{{ d.date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ d.category.name if d.category else '-' }}</td>
+                <td><span class="amount-negative">{{ "%.0f"|format(d.amount) }} ₽</span></td>
+                <td>{{ d.note }}</td>
+                <td><button class="btn-icon" onclick="deleteTrans({{ d.id }})"><i class="fas fa-trash"></i></button></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Нет данных. Нажмите "Добавить"</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<div class="table-container">
+    <div class="section-header">
+        <h3><i class="fas fa-arrow-up"></i> Поступления</h3>
+        <button class="btn-icon" onclick="showAddModal('income')"><i class="fas fa-plus"></i> Добавить</button>
+    </div>
+    <div class="table-responsive">
+        <table><thead><tr><th>Дата</th><th>Категория</th><th>Сумма</th><th>Примечание</th><th></th></tr></thead>
+        <tbody id="incomesTable">
+            {% for i in incomes %}
+            <tr id="trans-{{ i.id }}">
+                <td>{{ i.date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ i.category.name if i.category else '-' }}</td>
+                <td><span class="amount-positive">{{ "%.0f"|format(i.amount) }} ₽</span></td>
+                <td>{{ i.note }}</td>
+                <td><button class="btn-icon" onclick="deleteTrans({{ i.id }})"><i class="fas fa-trash"></i></button></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Нет данных. Нажмите "Добавить"</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<!-- Модальное окно добавления -->
+<div id="addTransactionModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h3 style="color: var(--gold); margin-bottom: 20px;" id="modalTitle">Добавить</h3>
+
+        <div class="form-group">
+            <label>Дата</label>
+            <input type="date" id="transDate" class="form-control" value="{{ year }}-{{ month }}-01">
+        </div>
+
+        <div class="form-group">
+            <label>Категория</label>
+            <select id="transCategory" class="form-control">
+                <option value="">Выберите категорию</option>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}" data-type="{{ cat.type }}">{{ cat.name }} ({{ cat.type }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Сумма (₽)</label>
+            <input type="number" id="transAmount" class="form-control" placeholder="0.00" step="0.01">
+        </div>
+
+        <div class="form-group">
+            <label>Примечание</label>
+            <input type="text" id="transNote" class="form-control" placeholder="Необязательно">
+        </div>
+
+        <input type="hidden" id="transType" value="">
+        <button class="btn-primary" onclick="saveTransaction()" style="width: 100%;">💾 Сохранить</button>
+    </div>
+</div>
+
+<script>
+let currentType = '';
+
+function changeYearMonth() {
+    window.location.href = `/finance/monthly?year=${document.getElementById('yearSelect').value}&month=${document.getElementById('monthSelect').value}`;
+}
+
+function showAddModal(type) {
+    currentType = type;
+    const titles = {
+        'income': '➕ Добавить поступление',
+        'expense': '🛒 Добавить расход',
+        'payment': '💳 Добавить платёж',
+        'debt': '💰 Добавить долг'
+    };
+    document.getElementById('modalTitle').innerHTML = titles[type];
+    document.getElementById('transType').value = type;
+
+    // Фильтруем категории по типу
+    const select = document.getElementById('transCategory');
+    const options = select.options;
+    for (let i = 0; i < options.length; i++) {
+        const option = options[i];
+        if (option.value === "") continue;
+        const catType = option.getAttribute('data-type');
+        if (catType === type) {
+            option.style.display = '';
+        } else {
+            option.style.display = 'none';
+        }
+    }
+    select.value = "";
+
+    document.getElementById('addTransactionModal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('addTransactionModal').style.display = 'none';
+    document.getElementById('transCategory').value = '';
+    document.getElementById('transAmount').value = '';
+    document.getElementById('transNote').value = '';
+}
+
+function saveTransaction() {
+    const date = document.getElementById('transDate').value;
+    const categoryId = document.getElementById('transCategory').value;
+    const amount = parseFloat(document.getElementById('transAmount').value);
+    const note = document.getElementById('transNote').value;
+    const type = document.getElementById('transType').value;
+
+    if (!date) { alert('Укажите дату'); return; }
+    if (!categoryId) { alert('Выберите категорию'); return; }
+    if (!amount || amount <= 0) { alert('Укажите корректную сумму'); return; }
+
+    fetch('/api/finance/transaction/add', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ date: date, category_id: parseInt(categoryId), type: type, amount: amount, note: note })
+    }).then(response => response.json())
+      .then(data => {
+          if (data.success) {
+              alert('✅ Операция добавлена!');
+              location.reload();
+          } else {
+              alert('❌ Ошибка: ' + (data.error || 'неизвестная ошибка'));
+          }
+      });
+}
+
+function deleteTrans(id) {
+    if (confirm('Удалить запись?')) {
+        fetch(`/api/finance/transaction/delete/${id}`, {method: 'DELETE'})
+            .then(() => location.reload());
+    }
+}
+
+// Закрытие модального окна по клику вне его
+window.onclick = function(event) {
+    const modal = document.getElementById('addTransactionModal');
+    if (event.target == modal) closeModal();
+}
+</script>
+{% endblock %}

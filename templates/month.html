@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-calendar-alt"></i> {{ month_name }} 2026</h1>
+    <span class="status-badge status-rented">{{ avg_progress }}%</span>
+</div>
+
+<!-- Цель месяца компактно -->
+<div class="table-container" style="padding: 10px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+        <div style="flex: 1;">
+            <small style="color: var(--gold);">🎯 Цель на месяц</small>
+            <div id="monthGoalDisplay">
+                {% if month_goal %}
+                <span style="font-size: 12px;">{{ month_goal }}</span>
+                {% else %}
+                <span style="color: var(--text-secondary); font-size: 11px;">Не задана</span>
+                {% endif %}
+            </div>
+        </div>
+        <textarea id="monthGoal" rows="1" style="width: 250px; padding: 5px; font-size: 11px; background: var(--black); border: 1px solid var(--border-color); color: white; border-radius: 5px;" placeholder="Новая цель..."></textarea>
+        <button class="btn-primary" style="padding: 5px 10px;" onclick="saveMonthGoal()">Сохранить</button>
+    </div>
+</div>
+
+<!-- Количественные цели компактно -->
+<div class="table-container">
+    <h3>📊 Количественные цели</h3>
+    <div class="table-responsive">
+        <table style="width: 100%;">
+            <thead>
+                <tr><th>Привычка</th><th>Вып.</th><th>Цель</th><th>%</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for stat in month_stats %}
+                <tr>
+                    <td>{{ stat.habit }}</td>
+                    <td>{{ stat.completed }}</td>
+                    <td><input type="number" id="target_{{ stat.habit_id }}" value="{{ stat.target }}" style="width: 55px; background: var(--black); border: 1px solid var(--border-color); color: white; padding: 3px; font-size: 11px; border-radius: 4px;"></td>
+                    <td style="width: 80px;"><div class="progress"><div class="progress-bar" style="width: {{ stat.progress }}%"></div></div><span style="font-size: 10px;">{{ stat.progress }}%</span></td>
+                    <td><button class="btn-icon" onclick="updateTarget({{ stat.habit_id }})"><i class="fas fa-save"></i></button></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Ежедневные отметки компактно -->
+<div class="table-container" style="overflow-x: auto; padding: 8px;">
+    <h3>✅ Ежедневные привычки</h3>
+    <div style="overflow-x: auto; max-height: 350px;">
+        <table style="min-width: 600px; font-size: 10px;">
+            <thead>
+                <tr>
+                    <th style="position: sticky; left: 0; background: #1A1A1A; z-index: 1;">Привычка</th>
+                    {% for day in range(1, days_in_month + 1) %}
+                    <th style="text-align: center; padding: 3px;">{{ day }}<br>
+                        <button class="btn-icon" style="font-size: 8px; padding: 1px 3px;" onclick="showDayGoalModal({{ month_id }}, {{ day }})"><i class="fas fa-edit"></i></button>
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for habit in habits %}
+                <tr>
+                    <td style="position: sticky; left: 0; background: #1A1A1A; font-size: 11px;">{{ habit.name }}</td>
+                    {% for day in range(1, days_in_month + 1) %}
+                    {% set key = habit.id|string + '_' + day|string %}
+                    {% set is_checked = completions.get(key, False) %}
+                    <td style="text-align: center;">
+                        <input type="checkbox" class="habit-checkbox" data-habit-id="{{ habit.id }}" data-date="{{ current_year }}-{{ month_id }}-{{ day }}" {% if is_checked %}checked{% endif %} onchange="toggleHabit(this)" style="width: 14px; height: 14px; cursor: pointer;">
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Прогресс за месяц компактно -->
+<div class="table-container">
+    <h3>🏆 Прогресс за месяц</h3>
+    <div class="table-responsive">
+        <table style="width: 100%;">
+            <thead>
+                <tr><th>Привычка</th><th>Вып./Цель</th><th>%</th><th>Статус</th></tr>
+            </thead>
+            <tbody>
+                {% for stat in month_stats %}
+                <tr>
+                    <td>{{ stat.habit }}</td>
+                    <td>{{ stat.completed }}/{{ stat.target }}</td>
+                    <td>{{ stat.progress }}%</td>
+                    <td>{% if stat.progress >= 100 %}✅{% elif stat.progress >= 50 %}⚠️{% else %}❌{% endif %}</td>
+                </tr>
+                {% endfor %}
+                <tr style="border-top: 1px solid var(--gold);"><td><strong>Среднее</strong></td><td colspan="3"><strong>{{ avg_progress }}%</strong></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Модальное окно цели на день -->
+<div id="dayGoalModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <span class="close" onclick="closeDayModal()">&times;</span>
+        <h4 style="color: var(--gold);">Цель на день <span id="goalDateDisplay"></span></h4>
+        <textarea id="dayGoalText" class="form-control" rows="2" placeholder="Цель на сегодня..."></textarea>
+        <button class="btn-primary" style="margin-top: 10px;" onclick="saveDayGoal()">Сохранить</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const dailyGoalsData = {{ daily_goals|safe }};
+let currentGoalDay = null;
+
+function saveMonthGoal() {
+    const text = document.getElementById('monthGoal').value;
+    fetch('/api/month/goal', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({month: {{ month_id }}, goal_text: text})
+    }).then(() => location.reload());
+}
+
+function updateTarget(habitId) {
+    const target = document.getElementById('target_' + habitId).value;
+    fetch('/api/habit/update_target', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({habit_id: habitId, month: {{ month_id }}, target: parseInt(target)})
+    }).then(() => location.reload());
+}
+
+function toggleHabit(cb) {
+    fetch('/api/habit/toggle', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({habit_id: cb.dataset.habitId, date: cb.dataset.date})
+    });
+}
+
+function showDayGoalModal(month, day) {
+    currentGoalDay = day;
+    document.getElementById('goalDateDisplay').innerText = `${month}.${day}`;
+    document.getElementById('dayGoalText').value = dailyGoalsData[day] || '';
+    document.getElementById('dayGoalModal').style.display = 'flex';
+}
+
+function closeDayModal() {
+    document.getElementById('dayGoalModal').style.display = 'none';
+}
+
+function saveDayGoal() {
+    fetch('/api/daily/goal', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({month: {{ month_id }}, day: currentGoalDay, goal_text: document.getElementById('dayGoalText').value})
+    }).then(() => {
+        alert('✅ Сохранено');
+        closeDayModal();
+        location.reload();
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .coins-card {
+        background: linear-gradient(135deg, #f1c40f, #e67e22);
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .categories-section {
+        margin-bottom: 30px;
+    }
+    .category-title {
+        color: var(--gold);
+        font-size: 20px;
+        margin: 25px 0 15px 0;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .category-title:first-of-type {
+        margin-top: 0;
+    }
+    .items-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 20px;
+    }
+    .item-card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 15px;
+        border: 1px solid var(--border-color);
+        transition: all 0.3s;
+        position: relative;
+    }
+    .item-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--gold);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .item-card.purchased {
+        opacity: 0.5;
+        filter: grayscale(0.3);
+    }
+    .item-icon {
+        font-size: 48px;
+        text-align: center;
+        margin: 10px 0;
+    }
+    .item-name {
+        font-size: 16px;
+        font-weight: 700;
+        text-align: center;
+        margin-bottom: 5px;
+    }
+    .item-description {
+        font-size: 11px;
+        color: var(--text-secondary);
+        text-align: center;
+        margin-bottom: 10px;
+        min-height: 32px;
+    }
+    .item-price {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--gold);
+        text-align: center;
+        margin-bottom: 15px;
+    }
+    .rarity-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: bold;
+    }
+    .rarity-common { background: #7f8c8d; color: white; }
+    .rarity-rare { background: #3498db; color: white; }
+    .rarity-epic { background: #9b59b6; color: white; }
+    .rarity-legendary { background: #f39c12; color: white; }
+    .btn-buy {
+        background: var(--burgundy);
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 25px;
+        cursor: pointer;
+        width: 100%;
+        transition: all 0.3s;
+        font-size: 13px;
+    }
+    .btn-buy:hover:not(:disabled) {
+        background: var(--burgundy-light);
+        transform: scale(1.02);
+    }
+    .btn-buy:disabled {
+        background: #555;
+        cursor: not-allowed;
+    }
+</style>
+
+<div class="page-header">
+    <h1><i class="fas fa-store"></i> Магазин достижений</h1>
+    <a href="{{ url_for('gamification_page') }}" class="btn-primary"><i class="fas fa-trophy"></i> Мои достижения</a>
+</div>
+
+<!-- Баннер с монетами -->
+<div class="coins-card">
+    <div><i class="fas fa-coins"></i> <strong style="font-size: 28px;">{{ coins }} монет</strong></div>
+    <div>🎁 Покупок: {{ total_purchases }} | 💰 Потрачено: {{ total_spent }} монет</div>
+</div>
+
+<!-- Товары по категориям -->
+{% for cat in categories %}
+<div class="categories-section">
+    <div class="category-title">
+        <i class="{{ cat.icon }}"></i> {{ cat.name }}
+    </div>
+    <div class="items-grid">
+        {% for item in cat.products %}
+        <div class="item-card {% if item.is_purchased %}purchased{% endif %}">
+            <div class="rarity-badge rarity-{{ item.rarity }}">{{ item.rarity|upper }}</div>
+            <div class="item-icon"><i class="{{ item.image }}"></i></div>
+            <div class="item-name">{{ item.name }}</div>
+            <div class="item-description">{{ item.description }}</div>
+            <div class="item-price">{{ item.price }} монет</div>
+            {% if item.is_purchased %}
+            <button class="btn-buy" disabled>✓ Куплено</button>
+            {% else %}
+            <button class="btn-buy" onclick="buyItem({{ item.id }}, {{ item.price }})">Купить</button>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endfor %}
+
+<script>
+function buyItem(itemId, price) {
+    const userCoins = {{ coins }};
+    if (userCoins < price) {
+        alert('❌ Недостаточно монет! Нужно ' + price + ' монет, у вас ' + userCoins);
+        return;
+    }
+    if (confirm('Купить этот предмет за ' + price + ' монет?')) {
+        fetch('/api/shop/buy/' + itemId, {method: 'POST'})
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('❌ ' + data.error);
+                }
+            });
+    }
+}
+</script>
+{% endblock %}

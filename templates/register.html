@@ -1,0 +1,42 @@
+{% extends "base_auth.html" %}
+
+{% block content %}
+<h2 class="auth-title">Регистрация</h2>
+
+<form method="POST">
+    <div class="form-group">
+        <label><i class="fas fa-user"></i> Имя пользователя</label>
+        <input type="text" name="username" placeholder="от 3 символов (буквы, цифры, _)" required autofocus>
+        <small style="color: var(--text-muted); font-size: 10px;">Только латиница, цифры и подчеркивание</small>
+    </div>
+
+    <div class="form-group">
+        <label><i class="fas fa-envelope"></i> Email</label>
+        <input type="email" name="email" placeholder="example@mail.ru" required>
+    </div>
+
+    <div class="form-group">
+        <label><i class="fas fa-lock"></i> Пароль</label>
+        <input type="password" name="password" placeholder="минимум 6 символов" required>
+    </div>
+
+    <div class="form-group">
+        <label><i class="fas fa-lock"></i> Подтверждение пароля</label>
+        <input type="password" name="confirm_password" placeholder="повторите пароль" required>
+    </div>
+
+    <button type="submit" class="btn-primary">
+        <i class="fas fa-user-plus"></i> Зарегистрироваться
+    </button>
+</form>
+
+<div class="auth-link">
+    Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a>
+</div>
+
+<hr>
+
+<div class="auth-link" style="font-size: 11px; color: var(--text-muted);">
+    <i class="fas fa-info-circle"></i> После регистрации вы получите статус PREMIUM
+</div>
+{% endblock %}

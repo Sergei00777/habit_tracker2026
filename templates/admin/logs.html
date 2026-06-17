@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .log-filters {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+    .log-filters input, .log-filters select {
+        padding: 8px 12px;
+        background: var(--black);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        color: white;
+    }
+    .log-entry {
+        padding: 10px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .log-entry:hover { background: rgba(128,0,32,0.1); }
+    .log-user { font-weight: 600; color: var(--gold); }
+    .log-action { color: var(--text-primary); }
+    .log-page { color: var(--burgundy); font-family: monospace; font-size: 11px; }
+    .log-time { color: var(--text-muted); font-size: 10px; }
+</style>
+
+<div class="page-header">
+    <h1><i class="fas fa-history"></i> Логи действий пользователей</h1>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn-primary"><i class="fas fa-arrow-left"></i> Назад</a>
+</div>
+
+<div class="log-filters">
+    <input type="text" id="searchLog" placeholder="🔍 Поиск по действию..." onkeyup="filterLogs()">
+    <input type="date" id="dateFilter" onchange="filterLogs()">
+    <button class="btn-primary" onclick="clearFilters()">Сбросить</button>
+</div>
+
+<div class="table-container" id="logsContainer">
+    <div style="max-height: 500px; overflow-y: auto;">
+        {% for log in logs %}
+        <div class="log-entry" data-action="{{ log.action.lower() }}" data-date="{{ log.timestamp.strftime('%Y-%m-%d') }}">
+            <div style="flex: 2;">
+                <span class="log-user"><i class="fas fa-user-circle"></i> {{ log.user.username if log.user else 'Удалён' }}</span>
+                <span class="log-action"> → {{ log.action }}</span>
+                <span class="log-page">({{ log.page }})</span>
+            </div>
+            <div class="log-time">
+                <i class="fas fa-clock"></i> {{ log.timestamp.strftime('%d.%m.%Y %H:%M:%S') }}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+function filterLogs() {
+    const search = document.getElementById('searchLog').value.toLowerCase();
+    const date = document.getElementById('dateFilter').value;
+    const entries = document.querySelectorAll('.log-entry');
+    entries.forEach(entry => {
+        const action = entry.dataset.action;
+        const entryDate = entry.dataset.date;
+        let show = true;
+        if (search && !action.includes(search)) show = false;
+        if (date && entryDate !== date) show = false;
+        entry.style.display = show ? 'flex' : 'none';
+    });
+}
+function clearFilters() {
+    document.getElementById('searchLog').value = '';
+    document.getElementById('dateFilter').value = '';
+    filterLogs();
+}
+</script>
+{% endblock %}

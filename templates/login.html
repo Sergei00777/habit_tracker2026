@@ -1,0 +1,38 @@
+{% extends "base_auth.html" %}
+
+{% block content %}
+<h2 class="auth-title">Вход в систему</h2>
+
+<form method="POST">
+    <div class="form-group">
+        <label><i class="fas fa-user"></i> Имя пользователя</label>
+        <input type="text" name="username" placeholder="Сергей" required autofocus>
+    </div>
+
+    <div class="form-group">
+        <label><i class="fas fa-lock"></i> Пароль</label>
+        <input type="password" name="password" placeholder="••••••" required>
+    </div>
+
+    <div class="form-group">
+        <label class="checkbox-label">
+            <input type="checkbox" name="remember">
+            <span>Запомнить меня</span>
+        </label>
+    </div>
+
+    <button type="submit" class="btn-primary">
+        <i class="fas fa-sign-in-alt"></i> Войти
+    </button>
+</form>
+
+<div class="auth-link">
+    Нет аккаунта? <a href="{{ url_for('register') }}">Зарегистрироваться</a>
+</div>
+
+<hr>
+
+<div class="auth-link" style="font-size: 11px; color: var(--text-muted);">
+    <i class="fas fa-shield-alt"></i> Демо-доступ: Сергей / 336996ZZz!
+</div>
+{% endblock %}

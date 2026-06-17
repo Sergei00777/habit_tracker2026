@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .filter-bar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+    .filter-bar select, .filter-bar input {
+        background: var(--black);
+        border: 1px solid var(--border-color);
+        color: white;
+        padding: 6px 10px;
+        border-radius: 5px;
+    }
+    .amount-positive { color: #2ecc71; font-weight: 600; }
+    .amount-negative { color: #e74c3c; font-weight: 600; }
+    .transaction-type {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 10px;
+    }
+    .type-income { background: rgba(46,204,113,0.2); color: #2ecc71; }
+    .type-expense { background: rgba(231,76,60,0.2); color: #e74c3c; }
+    .type-payment { background: rgba(241,196,15,0.2); color: #f1c40f; }
+    .type-debt { background: rgba(230,126,34,0.2); color: #e67e22; }
+</style>
+
+<div class="page-header">
+    <h1><i class="fas fa-list-ul"></i> Ежедневные траты и поступления</h1>
+</div>
+
+<div class="filter-bar">
+    <select id="yearSelect">
+        {% for y in [2024, 2025, 2026] %}
+        <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+    </select>
+    <select id="monthSelect">
+        {% for i in range(1, 13) %}
+        <option value="{{ i }}" {% if i == month %}selected{% endif %}>{{ months[i-1] }}</option>
+        {% endfor %}
+    </select>
+    <select id="typeFilter" onchange="filterTransactions()">
+        <option value="all">Все типы</option>
+        <option value="income">Поступления</option>
+        <option value="expense">Расходы</option>
+        <option value="payment">Платежи</option>
+        <option value="debt">Долги</option>
+    </select>
+    <input type="text" id="searchFilter" placeholder="🔍 Поиск..." onkeyup="filterTransactions()">
+    <button class="btn-primary" onclick="addTransaction()"><i class="fas fa-plus"></i> Добавить</button>
+</div>
+
+<div class="table-container">
+    <div class="table-responsive">
+        <table style="width: 100%;" id="transactionsTable">
+            <thead>
+                <tr>
+                    <th>Дата</th>
+                    <th>Тип</th>
+                    <th>Категория</th>
+                    <th>Сумма</th>
+                    <th>Примечание</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in transactions %}
+                <tr class="transaction-row" data-type="{{ t.type }}" data-note="{{ t.note.lower() }}">
+                    <td>{{ t.date.strftime('%d.%m.%Y') }}</td>
+                    <td>
+                        <span class="transaction-type type-{{ t.type }}">
+                            {% if t.type == 'income' %}📈 Поступление
+                            {% elif t.type == 'expense' %}🛒 Расход
+                            {% elif t.type == 'payment' %}💳 Платёж
+                            {% else %}💰 Долг{% endif %}
+                        </span>
+                    </td>
+                    <td>{{ categories[t.category_id] }}</td>
+                    <td> class="{% if t.type == 'income' %}amount-positive{% else %}amount-negative{% endif %}">
+                        {{ "%.0f"|format(t.amount) }} ₽
+                    </td>
+                    <td>{{ t.note or '—' }}</td>
+                    <td><button class="btn-icon" onclick="deleteTrans({{ t.id }})"><i class="fas fa-trash"></i></button></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Нет данных. Нажмите "Добавить"</td></td>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function changeYearMonth() {
+    window.location.href = `/finance/daily?year=${document.getElementById('yearSelect').value}&month=${document.getElementById('monthSelect').value}`;
+}
+
+document.getElementById('yearSelect').onchange = changeYearMonth;
+document.getElementById('monthSelect').onchange = changeYearMonth;
+
+function addTransaction() {
+    const date = prompt('Дата (ГГГГ-ММ-ДД):', '{{ year }}-{{ month }}-01');
+    if (!date) return;
+
+    const type = prompt('Тип (income/expense/payment/debt):\n- income = Поступление\n- expense = Расход\n- payment = Платёж\n- debt = Долг', 'expense');
+    if (!type) return;
+
+    const amount = prompt('Сумма:');
+    if (!amount) return;
+
+    const note = prompt('Примечание (необязательно):', '');
+
+    // Временно используем категорию 1 (нужно будет выбрать)
+    fetch('/api/finance/transaction/add', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            date: date,
+            category_id: 1,
+            type: type,
+            amount: parseFloat(amount),
+            note: note || ''
+        })
+    }).then(() => location.reload());
+}
+
+function deleteTrans(id) {
+    if (confirm('Удалить запись?')) {
+        fetch(`/api/finance/transaction/delete/${id}`, {method: 'DELETE'})
+            .then(() => location.reload());
+    }
+}
+
+function filterTransactions() {
+    const typeFilter = document.getElementById('typeFilter').value;
+    const searchFilter = document.getElementById('searchFilter').value.toLowerCase();
+    const rows = document.querySelectorAll('.transaction-row');
+
+    rows.forEach(row => {
+        const type = row.dataset.type;
+        const note = row.dataset.note || '';
+        let show = true;
+
+        if (typeFilter !== 'all' && type !== typeFilter) show = false;
+        if (searchFilter && !note.includes(searchFilter)) show = false;
+
+        row.style.display = show ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

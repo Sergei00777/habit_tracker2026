@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .week-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .day-card { background: var(--black-light); border-radius: 10px; padding: 12px; margin-bottom: 15px; }
+    .day-title { color: var(--gold); font-size: 16px; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .task-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border-color); }
+    .task-checkbox { width: 18px; height: 18px; cursor: pointer; }
+    .task-text { flex: 1; font-size: 12px; }
+    .task-completed { text-decoration: line-through; color: var(--text-muted); }
+    .btn-add { background: none; border: 1px dashed var(--border-color); color: var(--text-secondary); padding: 5px; border-radius: 5px; cursor: pointer; font-size: 11px; margin-top: 8px; width: 100%; }
+    .btn-add:hover { border-color: var(--burgundy); color: var(--burgundy); }
+    .habit-tracker-table { width: 100%; font-size: 11px; border-collapse: collapse; }
+    .habit-tracker-table th, .habit-tracker-table td { padding: 5px; text-align: center; border: 1px solid var(--border-color); }
+    .habit-checkbox-small { width: 16px; height: 16px; cursor: pointer; }
+    .notes-section { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 20px; }
+    .note-card { background: var(--black-light); border-radius: 8px; padding: 12px; }
+    .note-card h4 { color: var(--gold); font-size: 12px; margin-bottom: 10px; }
+    .note-item { font-size: 11px; padding: 5px 0; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; }
+</style>
+
+<div class="page-header">
+    <h1><i class="fas fa-calendar-week"></i> Недельный планер</h1>
+    <div>
+        <a href="{{ url_for('weekly_planner_copy') }}" class="btn-primary" style="margin-right: 10px;">
+            <i class="fas fa-copy"></i> Создать копию
+        </a>
+        <button class="btn-primary" onclick="changeWeek(-1)"><i class="fas fa-chevron-left"></i></button>
+        <span style="margin: 0 10px;">{{ week_start.strftime('%d.%m.%Y') }}</span>
+        <button class="btn-primary" onclick="changeWeek(1)"><i class="fas fa-chevron-right"></i></button>
+    </div>
+</div>
+
+<!-- Общий прогресс -->
+<div class="stats-grid" style="margin-bottom: 15px;">
+    <div class="stat-card"><div class="stat-icon"><i class="fas fa-chart-simple"></i></div><div class="stat-details"><span class="stat-value">{{ total_progress }}%</span><span class="stat-label">Общий прогресс</span></div></div>
+</div>
+
+<!-- Дни недели -->
+{% for day_index in range(7) %}
+<div class="day-card">
+    <div class="day-title">
+        <span><strong>{{ days[day_index] }}</strong> {{ week_dates[day_index] }}</span>
+        <span class="status-badge status-rented">{{ day_progress[day_index] }}%</span>
+    </div>
+    <div id="tasks-{{ day_index }}">
+        {% for task in tasks[day_index] %}
+        <div class="task-item" id="task-{{ task.id }}">
+            <input type="checkbox" class="task-checkbox" {% if task.is_completed %}checked{% endif %} onchange="toggleTask({{ task.id }})">
+            <span class="task-text {% if task.is_completed %}task-completed{% endif %}">{{ task.task_text }}</span>
+            <button class="btn-icon" onclick="deleteTask({{ task.id }})"><i class="fas fa-trash"></i></button>
+        </div>
+        {% endfor %}
+    </div>
+    <button class="btn-add" onclick="addTask({{ day_index }})"><i class="fas fa-plus"></i> Добавить задачу</button>
+</div>
+{% endfor %}
+
+<!-- Трекер привычек -->
+<div class="table-container" style="margin-top: 15px;">
+    <h3><i class="fas fa-list-check"></i> Трекер привычек</h3>
+    <div style="overflow-x: auto;">
+        <table class="habit-tracker-table">
+            <thead>
+                <tr>
+                    <th>Привычка</th>
+                    {% for day in days %}
+                    <th>{{ day[:2] }}</th>
+                    {% endfor %}
+                    <th>Прогресс</th>
+                </tr>
+            </thead>
+            <tbody id="habits-tbody">
+                {% for habit in weekly_habits %}
+                <tr>
+                    <td>{{ habit.name }}</td>
+                    {% for day in range(7) %}
+                    <td>
+                        <input type="checkbox" class="habit-checkbox-small"
+                               data-habit-id="{{ habit.id }}" data-day="{{ day }}"
+                               {% if habit_completions.get(habit.id|string + '_' + day|string) %}checked{% endif %}
+                               onchange="toggleWeeklyHabit({{ habit.id }}, {{ day }})">
+                    </td>
+                    {% endfor %}
+                    <td>
+                        {% set habit_completed = 0 %}
+                        {% for day in range(7) %}
+                            {% if habit_completions.get(habit.id|string + '_' + day|string) %}
+                                {% set habit_completed = habit_completed + 1 %}
+                            {% endif %}
+                        {% endfor %}
+                        {{ (habit_completed / 7 * 100)|round|int }}%
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <button class="btn-add" style="margin-top: 10px;" onclick="addWeeklyHabit()"><i class="fas fa-plus"></i> Добавить привычку</button>
+</div>
+
+<!-- Заметки -->
+<div class="notes-section">
+    <div class="note-card">
+        <h4><i class="fas fa-pencil-alt"></i> Заметки</h4>
+        <div id="notes-list">
+            {% for note in notes %}
+            <div class="note-item" id="note-{{ note.id }}">
+                <span>{{ note.content }}</span>
+                <button class="btn-icon" onclick="deleteNote({{ note.id }}, 'note')"><i class="fas fa-trash"></i></button>
+            </div>
+            {% endfor %}
+        </div>
+        <button class="btn-add" onclick="addNote('note')"><i class="fas fa-plus"></i> Добавить заметку</button>
+    </div>
+    <div class="note-card">
+        <h4><i class="fas fa-chart-line"></i> Что можно улучшить?</h4>
+        <div id="improves-list">
+            {% for imp in improves %}
+            <div class="note-item" id="improve-{{ imp.id }}">
+                <span>{{ imp.content }}</span>
+                <button class="btn-icon" onclick="deleteNote({{ imp.id }}, 'improve')"><i class="fas fa-trash"></i></button>
+            </div>
+            {% endfor %}
+        </div>
+        <button class="btn-add" onclick="addNote('improve')"><i class="fas fa-plus"></i> Добавить</button>
+    </div>
+    <div class="note-card">
+        <h4><i class="fas fa-heart"></i> За что я благодарен?</h4>
+        <div id="gratitudes-list">
+            {% for gr in gratitudes %}
+            <div class="note-item" id="grateful-{{ gr.id }}">
+                <span>{{ gr.content }}</span>
+                <button class="btn-icon" onclick="deleteNote({{ gr.id }}, 'grateful')"><i class="fas fa-trash"></i></button>
+            </div>
+            {% endfor %}
+        </div>
+        <button class="btn-add" onclick="addNote('grateful')"><i class="fas fa-plus"></i> Добавить</button>
+    </div>
+</div>
+
+<script>
+const weekStart = '{{ week_start.strftime("%Y-%m-%d") }}';
+
+function changeWeek(delta) {
+    const date = new Date(weekStart);
+    date.setDate(date.getDate() + delta * 7);
+    window.location.href = `/weekly?date=${date.toISOString().split('T')[0]}`;
+}
+
+function addTask(day) {
+    const text = prompt('Введите задачу:');
+    if (text) {
+        fetch('/api/weekly/task/add', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({week_start: weekStart, day_of_week: day, task_text: text})
+        }).then(() => location.reload());
+    }
+}
+
+function deleteTask(taskId) {
+    if (confirm('Удалить задачу?')) {
+        fetch(`/api/weekly/task/delete/${taskId}`, {method: 'DELETE'})
+            .then(() => location.reload());
+    }
+}
+
+function toggleTask(taskId) {
+    fetch(`/api/weekly/task/toggle/${taskId}`, {method: 'POST'})
+        .then(() => location.reload());
+}
+
+function addWeeklyHabit() {
+    const name = prompt('Введите название привычки:');
+    if (name) {
+        fetch('/api/weekly/habit/add', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name: name})
+        }).then(() => location.reload());
+    }
+}
+
+function toggleWeeklyHabit(habitId, day) {
+    fetch('/api/weekly/habit/toggle', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({habit_id: habitId, week_start: weekStart, day_of_week: day})
+    }).then(() => location.reload());
+}
+
+function addNote(type) {
+    const text = prompt('Введите текст:');
+    if (text) {
+        fetch('/api/weekly/note/add', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({week_start: weekStart, note_type: type, content: text})
+        }).then(() => location.reload());
+    }
+}
+
+function deleteNote(noteId, type) {
+    if (confirm('Удалить?')) {
+        fetch(`/api/weekly/note/delete/${noteId}`, {method: 'DELETE'})
+            .then(() => location.reload());
+    }
+}
+</script>
+{% endblock %}

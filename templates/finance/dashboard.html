@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .finance-card { background: var(--black-light); border-radius: 10px; padding: 15px; margin-bottom: 15px; }
+    .finance-card h3 { color: var(--gold); font-size: 14px; margin-bottom: 10px; }
+    .amount { font-size: 24px; font-weight: 700; }
+    .amount-positive { color: #2ecc71; }
+    .amount-negative { color: #e74c3c; }
+    .plan-progress { background: #333; border-radius: 4px; height: 6px; margin-top: 8px; }
+    .plan-progress-fill { background: var(--burgundy); height: 6px; border-radius: 4px; }
+    .stats-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+    .action-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .btn-action { background: var(--black-lighter); color: var(--text-primary); border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+    .btn-action:hover { background: var(--burgundy); border-color: var(--burgundy); }
+    .btn-income { border-left: 3px solid #2ecc71; }
+    .btn-expense { border-left: 3px solid #e74c3c; }
+    .btn-payment { border-left: 3px solid #f1c40f; }
+    .btn-debt { border-left: 3px solid #e67e22; }
+</style>
+
+<div class="page-header">
+    <h1><i class="fas fa-chart-pie"></i> Финансовый обзор</h1>
+    <div>
+        <select id="yearSelect" onchange="changeYear()" style="background: var(--black); border: 1px solid var(--border-color); color: white; padding: 5px; border-radius: 5px;">
+            {% for y in [2024,2025,2026] %}
+            <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+        <select id="monthSelect" onchange="changeMonth()" style="background: var(--black); border: 1px solid var(--border-color); color: white; padding: 5px; border-radius: 5px;">
+            {% for i in range(1, 13) %}
+            <option value="{{ i }}" {% if i == month %}selected{% endif %}>{{ months[i-1] }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<!-- Кнопки быстрого добавления -->
+<div class="action-buttons">
+    <button class="btn-action btn-income" onclick="showAddModal('income')"><i class="fas fa-plus-circle"></i> Поступление</button>
+    <button class="btn-action btn-expense" onclick="showAddModal('expense')"><i class="fas fa-shopping-cart"></i> Расход</button>
+    <button class="btn-action btn-payment" onclick="showAddModal('payment')"><i class="fas fa-credit-card"></i> Платёж</button>
+    <button class="btn-action btn-debt" onclick="showAddModal('debt')"><i class="fas fa-hand-holding-usd"></i> Долг</button>
+</div>
+
+<div class="stats-grid-4">
+    <div class="stat-card"><div class="stat-icon"><i class="fas fa-arrow-up"></i></div><div class="stat-details"><span class="stat-value amount-positive">{{ "%.0f"|format(income_actual) }} ₽</span><span class="stat-label">Поступления</span></div></div>
+    <div class="stat-card"><div class="stat-icon"><i class="fas fa-arrow-down"></i></div><div class="stat-details"><span class="stat-value amount-negative">{{ "%.0f"|format(payment_actual + expense_actual) }} ₽</span><span class="stat-label">Расходы</span></div></div>
+    <div class="stat-card"><div class="stat-icon"><i class="fas fa-wallet"></i></div><div class="stat-details"><span class="stat-value {% if balance >= 0 %}amount-positive{% else %}amount-negative{% endif %}">{{ "%.0f"|format(balance) }} ₽</span><span class="stat-label">Остаток</span></div></div>
+    <div class="stat-card"><div class="stat-icon"><i class="fas fa-coins"></i></div><div class="stat-details"><span class="stat-value">0 ₽</span><span class="stat-label">Накопления</span></div></div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="finance-card">
+            <h3><i class="fas fa-arrow-up"></i> Поступления</h3>
+            <div class="amount amount-positive">{{ "%.0f"|format(income_actual) }} ₽</div>
+            <div class="plan-progress"><div class="plan-progress-fill" style="width: {% if income_plan > 0 %}{{ (income_actual/income_plan*100)|round }}{% else %}0{% endif %}%"></div></div>
+            <small>План: {{ "%.0f"|format(income_plan) }} ₽</small>
+        </div>
+        <div class="finance-card">
+            <h3><i class="fas fa-arrow-down"></i> Платежи</h3>
+            <div class="amount amount-negative">{{ "%.0f"|format(payment_actual) }} ₽</div>
+            <div class="plan-progress"><div class="plan-progress-fill" style="width: {% if payment_plan > 0 %}{{ (payment_actual/payment_plan*100)|round }}{% else %}0{% endif %}%"></div></div>
+            <small>План: {{ "%.0f"|format(payment_plan) }} ₽</small>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="finance-card">
+            <h3><i class="fas fa-shopping-cart"></i> Расходы</h3>
+            <div class="amount amount-negative">{{ "%.0f"|format(expense_actual) }} ₽</div>
+            <div class="plan-progress"><div class="plan-progress-fill" style="width: {% if expense_plan > 0 %}{{ (expense_actual/expense_plan*100)|round }}{% else %}0{% endif %}%"></div></div>
+            <small>План: {{ "%.0f"|format(expense_plan) }} ₽</small>
+        </div>
+        <div class="finance-card">
+            <h3><i class="fas fa-hand-holding-usd"></i> Долги</h3>
+            <div class="amount amount-negative">{{ "%.0f"|format(debt_actual) }} ₽</div>
+            <div class="plan-progress"><div class="plan-progress-fill" style="width: {% if debt_plan > 0 %}{{ (debt_actual/debt_plan*100)|round }}{% else %}0{% endif %}%"></div></div>
+            <small>План: {{ "%.0f"|format(debt_plan) }} ₽</small>
+        </div>
+    </div>
+</div>
+
+<div class="finance-card">
+    <h3><i class="fas fa-list"></i> Последние операции</h3>
+    <div style="max-height: 300px; overflow-y: auto;">
+        <table style="width: 100%;">
+            <thead><tr><th>Дата</th><th>Тип</th><th>Категория</th><th>Сумма</th><th></th></tr></thead>
+            <tbody>
+                {% set recent = [] %}
+                {% for cat in categories %}
+                    {% if cat.actual > 0 and recent|length < 10 %}
+                    <tr><td>-</td><td>{{ cat.type }}</td><td>{{ cat.name }}</td><td>{{ "%.0f"|format(cat.actual) }} ₽</td><td></td></tr>
+                    {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Модальное окно добавления транзакции -->
+<div id="addTransactionModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h3 style="color: var(--gold); margin-bottom: 20px;" id="modalTitle">Добавить</h3>
+
+        <div class="form-group">
+            <label>Дата</label>
+            <input type="date" id="transDate" class="form-control" value="{{ year }}-{{ month }}-01">
+        </div>
+
+        <div class="form-group">
+            <label>Категория</label>
+            <select id="transCategory" class="form-control">
+                <option value="">Выберите категорию</option>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}" data-type="{{ cat.type }}">{{ cat.name }} ({{ cat.type }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Сумма (₽)</label>
+            <input type="number" id="transAmount" class="form-control" placeholder="0.00" step="0.01">
+        </div>
+
+        <div class="form-group">
+            <label>Примечание</label>
+            <input type="text" id="transNote" class="form-control" placeholder="Необязательно">
+        </div>
+
+        <input type="hidden" id="transType" value="">
+
+        <button class="btn-primary" onclick="saveTransaction()" style="width: 100%;">💾 Сохранить</button>
+    </div>
+</div>
+
+<script>
+let currentType = '';
+
+function changeYear() { window.location.href = `/finance?year=${document.getElementById('yearSelect').value}&month=${document.getElementById('monthSelect').value}`; }
+function changeMonth() { window.location.href = `/finance?year=${document.getElementById('yearSelect').value}&month=${document.getElementById('monthSelect').value}`; }
+
+function showAddModal(type) {
+    currentType = type;
+    const titles = { 'income': '➕ Добавить поступление', 'expense': '🛒 Добавить расход', 'payment': '💳 Добавить платёж', 'debt': '💰 Добавить долг' };
+    document.getElementById('modalTitle').innerHTML = titles[type];
+    document.getElementById('transType').value = type;
+    document.getElementById('addTransactionModal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('addTransactionModal').style.display = 'none';
+    document.getElementById('transCategory').value = '';
+    document.getElementById('transAmount').value = '';
+    document.getElementById('transNote').value = '';
+}
+
+function saveTransaction() {
+    const date = document.getElementById('transDate').value;
+    const categoryId = document.getElementById('transCategory').value;
+    const amount = parseFloat(document.getElementById('transAmount').value);
+    const note = document.getElementById('transNote').value;
+    const type = document.getElementById('transType').value;
+
+    if (!date) { alert('Укажите дату'); return; }
+    if (!categoryId) { alert('Выберите категорию'); return; }
+    if (!amount || amount <= 0) { alert('Укажите корректную сумму'); return; }
+
+    fetch('/api/finance/transaction/add', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ date: date, category_id: parseInt(categoryId), type: type, amount: amount, note: note })
+    }).then(response => response.json())
+      .then(data => {
+          if (data.success) {
+              alert('✅ Операция добавлена!');
+              location.reload();
+          } else {
+              alert('❌ Ошибка: ' + (data.error || 'неизвестная ошибка'));
+          }
+      });
+}
+
+// Закрытие модального окна по клику вне его
+window.onclick = function(event) {
+    const modal = document.getElementById('addTransactionModal');
+    if (event.target == modal) closeModal();
+}
+</script>
+{% endblock %}
